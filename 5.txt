@@ -1,16 +1,7 @@
--- ============================================================================
--- Database 5: Company Database
--- ============================================================================
--- Important Schema Note: There is a circular relationship between EMPLOYEE.DNo and
--- DEPARTMENT.MgrSSN. To create the tables cleanly, the tables are created first and the foreign-
--- key constraints are added after inserting the initial employee and department records.
-
--- 1. Create database and select it
 DROP DATABASE IF EXISTS Company_093;
 CREATE DATABASE Company_093;
 USE Company_093;
 
--- 2. Create tables
 CREATE TABLE EMPLOYEE (
     SSN VARCHAR(15) PRIMARY KEY,
     Name VARCHAR(50) NOT NULL,
@@ -50,7 +41,6 @@ CREATE TABLE WORKS_ON (
     FOREIGN KEY (PNo) REFERENCES PROJECT(PNo)
 );
 
--- 3. Insert sample records (at least five per relation)
 INSERT INTO EMPLOYEE (SSN, Name, Address, Sex, Salary, SuperSSN, DNo) VALUES
 ('E001', 'John Scott', 'Mysuru', 'M', 850000, NULL, 1),
 ('E002', 'Asha Rao', 'Bengaluru', 'F', 720000, 'E001', 1),
@@ -98,7 +88,6 @@ INSERT INTO WORKS_ON VALUES
 ('E007', 201, 14.0),
 ('E008', 301, 11.0);
 
--- 4. Add the foreign-key constraints
 ALTER TABLE EMPLOYEE
 ADD CONSTRAINT fk_employee_supervisor
 FOREIGN KEY (SuperSSN) REFERENCES EMPLOYEE(SSN);
@@ -119,18 +108,12 @@ ALTER TABLE PROJECT
 ADD CONSTRAINT fk_project_department
 FOREIGN KEY (DNo) REFERENCES DEPARTMENT(DNo);
 
--- 5. Verify the inserted data
 SELECT * FROM EMPLOYEE;
 SELECT * FROM DEPARTMENT;
 SELECT * FROM DLOCATION;
 SELECT * FROM PROJECT;
 SELECT * FROM WORKS_ON;
 
--- 6. SQL queries
-
--- Q1. Make a list of all project numbers for projects that involve an employee whose last name is
--- 'Scott', either as a worker or as a manager of the department that controls the project.
--- Projects where an employee named Scott works.
 SELECT DISTINCT p.PNo
 FROM PROJECT p
 JOIN WORKS_ON w ON w.PNo = p.PNo
@@ -139,15 +122,12 @@ WHERE e.Name LIKE '% Scott'
 
 UNION
 
--- Projects controlled by a department managed by an employee named Scott.
 SELECT DISTINCT p.PNo
 FROM PROJECT p
 JOIN DEPARTMENT d ON d.DNo = p.DNo
 JOIN EMPLOYEE e ON e.SSN = d.MgrSSN
 WHERE e.Name LIKE '% Scott';
 
--- Q2. Show the resulting salaries if every employee working on the 'IoT' project is given a 10 percent
--- raise.
 SELECT DISTINCT e.SSN, e.Name, e.Salary AS current_salary,
        e.Salary * 1.10 AS resulting_salary
 FROM EMPLOYEE e
@@ -155,8 +135,6 @@ JOIN WORKS_ON w ON w.SSN = e.SSN
 JOIN PROJECT p ON p.PNo = w.PNo
 WHERE p.PName = 'IoT';
 
--- Q3. Find the sum of the salaries of all employees of the 'Accounts' department, as well as the
--- maximum salary, the minimum salary, and the average salary in this department
 SELECT SUM(e.Salary) AS total_salary,
        MAX(e.Salary) AS maximum_salary,
        MIN(e.Salary) AS minimum_salary,
@@ -165,8 +143,6 @@ FROM EMPLOYEE e
 JOIN DEPARTMENT d ON d.DNo = e.DNo
 WHERE d.DName = 'Accounts';
 
--- Q4. Retrieve the name of each employee who works on all the projects controlled by department
--- number 5 (use NOT EXISTS operator)
 SELECT e.Name
 FROM EMPLOYEE e
 WHERE NOT EXISTS (
@@ -181,15 +157,12 @@ WHERE NOT EXISTS (
       )
 );
 
--- Q5. For each department that has more than five employees, retrieve the department number and
--- the number of its employees who are making more than Rs. 6,00,000.
 SELECT e.DNo,
        SUM(CASE WHEN e.Salary > 600000 THEN 1 ELSE 0 END) AS employees_above_600000
 FROM EMPLOYEE e
 GROUP BY e.DNo
 HAVING COUNT(*) > 5;
 
--- Q6. Create a view that shows name, dept name and location of all employees.
 CREATE VIEW Employee_Department_Location AS
 SELECT e.Name, d.DName, dl.DLoc
 FROM EMPLOYEE e
@@ -198,12 +171,7 @@ JOIN DLOCATION dl ON dl.DNo = d.DNo;
 
 SELECT * FROM Employee_Department_Location
 ORDER BY Name, DLoc;
--- If a department has more than one location in DLOCATION, an employee in that department appears
--- once for each department location. This is expected for the requested name, department and location
--- view.
 
--- Q7. Create a trigger that prevents a project from being deleted if it is currently being worked by any
--- employee.
 DELIMITER //
 CREATE TRIGGER prevent_project_delete_if_assigned
 BEFORE DELETE ON PROJECT
@@ -220,9 +188,5 @@ BEGIN
 END //
 DELIMITER ;
 
--- Q8. OPTIONAL trigger test
--- Project 101 has employees assigned in WORKS_ON. The following DELETE is expected to be rejected by
--- the trigger. Run it only to test the trigger.
 DELETE FROM PROJECT
 WHERE PNo = 101;
--- Expected result: MySQL raises the SIGNAL error message and does not delete the project.

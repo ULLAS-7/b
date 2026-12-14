@@ -1,13 +1,7 @@
--- ============================================================================
--- Database 1: Sailors Database
--- ============================================================================
-
--- 1. Create database and select it
 DROP DATABASE IF EXISTS Sailors_093;
 CREATE DATABASE Sailors_093;
 USE Sailors_093;
 
--- 2. Create tables
 CREATE TABLE Sailors (
     sid INT PRIMARY KEY,
     sname VARCHAR(30) NOT NULL,
@@ -30,7 +24,6 @@ CREATE TABLE Reservers (
     FOREIGN KEY (bid) REFERENCES Boat(bid)
 );
 
--- 3. Insert sample records (at least five per relation)
 INSERT INTO Sailors (sid, sname, rating, age) VALUES
 (1, 'Albert', 9, 45.0),
 (2, 'Bob', 7, 50.0),
@@ -62,21 +55,16 @@ INSERT INTO Reservers (sid, bid, reserve_date) VALUES
 (6, 102, '2026-01-16'),
 (6, 103, '2026-01-17');
 
--- 4. Verify the inserted data
 SELECT * FROM Sailors;
 SELECT * FROM Boat;
 SELECT * FROM Reservers;
 
--- 5. SQL queries
-
--- Q1. Find the colours of boats reserved by Albert.
 SELECT DISTINCT b.color
 FROM Boat b
 JOIN Reservers r ON r.bid = b.bid
 JOIN Sailors s ON s.sid = r.sid
 WHERE s.sname = 'Albert';
 
--- Q2. Find all sailor id's of sailors who have a rating of at least 8 or reserved boat 103
 SELECT sid
 FROM Sailors
 WHERE rating >= 8
@@ -85,8 +73,6 @@ SELECT sid
 FROM Reservers
 WHERE bid = 103;
 
--- Q3. Find the names of sailors who have not reserved a boat whose name contains the string
--- "storm". Order the names in ascending order.
 SELECT s.sname
 FROM Sailors s
 WHERE NOT EXISTS (
@@ -98,7 +84,6 @@ WHERE NOT EXISTS (
 )
 ORDER BY s.sname ASC;
 
--- Q4. Find the names of sailors who have reserved all boats.
 SELECT s.sname
 FROM Sailors s
 WHERE NOT EXISTS (
@@ -112,13 +97,10 @@ WHERE NOT EXISTS (
     )
 );
 
--- Q5. Find the name and age of the oldest sailor.
 SELECT sname, age
 FROM Sailors
 WHERE age = (SELECT MAX(age) FROM Sailors);
 
--- Q6. For each boat which was reserved by at least 5 sailors with age >= 40, find the boat id
--- and the average age of such sailors.
 SELECT r.bid, AVG(s.age) AS average_age
 FROM Reservers r
 JOIN Sailors s ON s.sid = r.sid
@@ -126,9 +108,6 @@ WHERE s.age >= 40
 GROUP BY r.bid
 HAVING COUNT(DISTINCT r.sid) >= 5;
 
--- Q7. Create a view that shows the names and colours of all the boats that have been
--- reserved by a sailor with a specific rating.
--- This view uses rating 8 as the specific rating.
 CREATE VIEW Boats_Reserved_By_Rating AS
 SELECT DISTINCT b.bname, b.color
 FROM Boat b
@@ -136,12 +115,8 @@ JOIN Reservers r ON r.bid = b.bid
 JOIN Sailors s ON s.sid = r.sid
 WHERE s.rating = 8;
 
--- View the result.
 SELECT * FROM Boats_Reserved_By_Rating;
 
--- Q8. A trigger that prevents boats from being deleted if they have active reservations.
--- The given schema has no reservation-status column, so every row in Reservers is treated as an
--- active reservation.
 DELIMITER //
 CREATE TRIGGER prevent_boat_delete_with_reservations
 BEFORE DELETE ON Boat
@@ -158,7 +133,4 @@ BEGIN
 END //
 DELIMITER ;
 
--- Q9. OPTIONAL Trigger Test
--- This DELETE should be rejected if boat 101 has reservations.
--- Run it only to test the trigger; it will return an error by design.
 DELETE FROM Boat WHERE bid = 101;

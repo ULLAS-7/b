@@ -1,20 +1,7 @@
--- ============================================================================
--- Database 2: Insurance Database
--- ============================================================================
--- IMPORTANT EXECUTION NOTE:
--- Run the optional trigger test (Q8) immediately after creating the trigger in Q7 and before
--- executing Q4.
--- Q4 deletes Smith's Mazda and its related accident participation records. Therefore, running Q8
--- after Q4 will not produce the expected trigger rejection because Smith's three existing accident
--- records will already have been deleted.
--- Execution Order: Q1-Q3, Q5-Q7, Q8(Optional), Q4
-
--- 1. Create database and select it
 DROP DATABASE IF EXISTS Insurance_093;
 CREATE DATABASE Insurance_093;
 USE Insurance_093;
 
--- 2. Create tables
 CREATE TABLE PERSON (
     driver_id VARCHAR(10) PRIMARY KEY,
     name VARCHAR(40) NOT NULL,
@@ -52,7 +39,6 @@ CREATE TABLE PARTICIPATED (
     FOREIGN KEY (report_number) REFERENCES ACCIDENT(report_number)
 );
 
--- 3. Insert sample records (at least five per relation)
 INSERT INTO PERSON VALUES
 ('D001', 'Smith', 'Mysuru'),
 ('D002', 'John', 'Bengaluru'),
@@ -96,35 +82,27 @@ INSERT INTO PARTICIPATED VALUES
 ('D005', 'KA09IJ5555', 1005, 17000),
 ('D006', 'KA09GH4444', 1006, 9000);
 
--- 4. Verify the inserted data
 SELECT * FROM PERSON;
 SELECT * FROM CAR;
 SELECT * FROM ACCIDENT;
 SELECT * FROM OWNS;
 SELECT * FROM PARTICIPATED;
 
--- 5. SQL queries
-
--- Q1. Find the total number of people who owned cars that were involved in accidents in 2021.
 SELECT COUNT(DISTINCT o.driver_id) AS total_people
 FROM OWNS o
 JOIN PARTICIPATED p ON p.regno = o.regno
 JOIN ACCIDENT a ON a.report_number = p.report_number
 WHERE YEAR(a.acc_date) = 2021;
 
--- Q2. Find the number of accidents in which the cars belonging to "Smith" were involved.
 SELECT COUNT(DISTINCT p.report_number) AS total_accidents
 FROM PERSON pe
 JOIN OWNS o ON o.driver_id = pe.driver_id
 JOIN PARTICIPATED p ON p.regno = o.regno
 WHERE pe.name = 'Smith';
 
--- Q3. Add a new accident to the database; assume any values for required attributes.
 INSERT INTO ACCIDENT (report_number, acc_date, location)
 VALUES (1007, '2025-01-12', 'Channapatna');
 
--- Q4. Delete the Mazda belonging to "Smith"
--- Delete dependent rows first to satisfy foreign-key constraints.
 DELETE FROM PARTICIPATED
 WHERE regno = 'KA09SM1234';
 
@@ -134,14 +112,10 @@ WHERE driver_id = 'D001' AND regno = 'KA09SM1234';
 DELETE FROM CAR
 WHERE regno = 'KA09SM1234' AND model = 'Mazda';
 
--- Q5. Update the damage amount for the car with license number "KA09MA1234" in the
--- accident with report.
--- Exactly one PARTICIPATED row exists for this registration number.
 UPDATE PARTICIPATED
 SET damage_amount = 50000
 WHERE regno = 'KA09MA1234';
 
--- Q6. A view that shows models and year of cars that are involved in accident.
 CREATE VIEW Accident_Cars AS
 SELECT DISTINCT c.model, c.year
 FROM CAR c
@@ -149,7 +123,6 @@ JOIN PARTICIPATED p ON p.regno = c.regno;
 
 SELECT * FROM Accident_Cars;
 
--- Q7. A trigger that prevents a driver from participating in more than 3 accidents in a given year.
 DELIMITER //
 CREATE TRIGGER limit_driver_accidents_per_year
 BEFORE INSERT ON PARTICIPATED
@@ -175,9 +148,6 @@ BEGIN
 END //
 DELIMITER ;
 
--- Q8. OPTIONAL trigger test
--- Smith (D001) already has three participations in 2021:
--- reports 1001, 1002 and 1005. This fourth 2021 participation is rejected.
 INSERT INTO PARTICIPATED
 (driver_id, regno, report_number, damage_amount)
 VALUES ('D001', 'KA09GH4444', 1008, 12000);
