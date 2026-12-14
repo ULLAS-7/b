@@ -1,0 +1,228 @@
+-- ============================================================================
+-- Database 5: Company Database
+-- ============================================================================
+-- Important Schema Note: There is a circular relationship between EMPLOYEE.DNo and
+-- DEPARTMENT.MgrSSN. To create the tables cleanly, the tables are created first and the foreign-
+-- key constraints are added after inserting the initial employee and department records.
+
+-- 1. Create database and select it
+DROP DATABASE IF EXISTS Company_093;
+CREATE DATABASE Company_093;
+USE Company_093;
+
+-- 2. Create tables
+CREATE TABLE EMPLOYEE (
+    SSN VARCHAR(15) PRIMARY KEY,
+    Name VARCHAR(50) NOT NULL,
+    Address VARCHAR(100),
+    Sex CHAR(1),
+    Salary DECIMAL(12,2),
+    SuperSSN VARCHAR(15),
+    DNo INT
+);
+
+CREATE TABLE DEPARTMENT (
+    DNo INT PRIMARY KEY,
+    DName VARCHAR(40) NOT NULL,
+    MgrSSN VARCHAR(15),
+    MgrStartDate DATE
+);
+
+CREATE TABLE DLOCATION (
+    DNo INT,
+    DLoc VARCHAR(40),
+    PRIMARY KEY (DNo, DLoc)
+);
+
+CREATE TABLE PROJECT (
+    PNo INT PRIMARY KEY,
+    PName VARCHAR(50) NOT NULL,
+    PLocation VARCHAR(40),
+    DNo INT
+);
+
+CREATE TABLE WORKS_ON (
+    SSN VARCHAR(15),
+    PNo INT,
+    Hours DECIMAL(5,1),
+    PRIMARY KEY (SSN, PNo),
+    FOREIGN KEY (SSN) REFERENCES EMPLOYEE(SSN),
+    FOREIGN KEY (PNo) REFERENCES PROJECT(PNo)
+);
+
+-- 3. Insert sample records (at least five per relation)
+INSERT INTO EMPLOYEE (SSN, Name, Address, Sex, Salary, SuperSSN, DNo) VALUES
+('E001', 'John Scott', 'Mysuru', 'M', 850000, NULL, 1),
+('E002', 'Asha Rao', 'Bengaluru', 'F', 720000, 'E001', 1),
+('E003', 'Rahul Kumar', 'Mysuru', 'M', 650000, 'E001', 1),
+('E004', 'Meera Nair', 'Mandya', 'F', 580000, 'E001', 1),
+('E005', 'David Brown', 'Hassan', 'M', 900000, 'E001', 1),
+('E006', 'Priya Sharma', 'Bengaluru', 'F', 610000, 'E001', 1),
+('E007', 'Arun Das', 'Mysuru', 'M', 780000, 'E001', 2),
+('E008', 'Nisha Iyer', 'Tumakuru', 'F', 550000, 'E007', 3),
+('E009', 'Kiran Rao', 'Bengaluru', 'M', 690000, 'E007', 2),
+('E010', 'Sneha Pai', 'Mysuru', 'F', 640000, 'E007', 2);
+
+INSERT INTO DEPARTMENT (DNo, DName, MgrSSN, MgrStartDate) VALUES
+(1, 'Research', 'E001', '2022-01-10'),
+(2, 'Accounts', 'E007', '2023-04-01'),
+(3, 'IT', 'E008', '2024-02-15'),
+(4, 'HR', 'E004', '2023-08-01'),
+(5, 'Development', 'E005', '2021-06-20');
+
+INSERT INTO DLOCATION VALUES
+(1, 'Mysuru'),
+(1, 'Bengaluru'),
+(2, 'Mysuru'),
+(3, 'Bengaluru'),
+(4, 'Mandya'),
+(5, 'Hassan');
+
+INSERT INTO PROJECT VALUES
+(101, 'IoT', 'Mysuru', 1),
+(102, 'AI Platform', 'Bengaluru', 1),
+(201, 'Accounts Automation', 'Mysuru', 2),
+(301, 'Network Upgrade', 'Bengaluru', 3),
+(501, 'Campus Portal', 'Hassan', 5),
+(502, 'Mobile Application', 'Hassan', 5);
+
+INSERT INTO WORKS_ON VALUES
+('E001', 101, 12.0),
+('E001', 102, 8.0),
+('E002', 101, 10.0),
+('E003', 101, 15.0),
+('E004', 102, 9.0),
+('E005', 501, 12.0),
+('E005', 502, 10.0),
+('E006', 101, 7.0),
+('E007', 201, 14.0),
+('E008', 301, 11.0);
+
+-- 4. Add the foreign-key constraints
+ALTER TABLE EMPLOYEE
+ADD CONSTRAINT fk_employee_supervisor
+FOREIGN KEY (SuperSSN) REFERENCES EMPLOYEE(SSN);
+
+ALTER TABLE EMPLOYEE
+ADD CONSTRAINT fk_employee_department
+FOREIGN KEY (DNo) REFERENCES DEPARTMENT(DNo);
+
+ALTER TABLE DEPARTMENT
+ADD CONSTRAINT fk_department_manager
+FOREIGN KEY (MgrSSN) REFERENCES EMPLOYEE(SSN);
+
+ALTER TABLE DLOCATION
+ADD CONSTRAINT fk_dlocation_department
+FOREIGN KEY (DNo) REFERENCES DEPARTMENT(DNo);
+
+ALTER TABLE PROJECT
+ADD CONSTRAINT fk_project_department
+FOREIGN KEY (DNo) REFERENCES DEPARTMENT(DNo);
+
+-- 5. Verify the inserted data
+SELECT * FROM EMPLOYEE;
+SELECT * FROM DEPARTMENT;
+SELECT * FROM DLOCATION;
+SELECT * FROM PROJECT;
+SELECT * FROM WORKS_ON;
+
+-- 6. SQL queries
+
+-- Q1. Make a list of all project numbers for projects that involve an employee whose last name is
+-- 'Scott', either as a worker or as a manager of the department that controls the project.
+-- Projects where an employee named Scott works.
+SELECT DISTINCT p.PNo
+FROM PROJECT p
+JOIN WORKS_ON w ON w.PNo = p.PNo
+JOIN EMPLOYEE e ON e.SSN = w.SSN
+WHERE e.Name LIKE '% Scott'
+
+UNION
+
+-- Projects controlled by a department managed by an employee named Scott.
+SELECT DISTINCT p.PNo
+FROM PROJECT p
+JOIN DEPARTMENT d ON d.DNo = p.DNo
+JOIN EMPLOYEE e ON e.SSN = d.MgrSSN
+WHERE e.Name LIKE '% Scott';
+
+-- Q2. Show the resulting salaries if every employee working on the 'IoT' project is given a 10 percent
+-- raise.
+SELECT DISTINCT e.SSN, e.Name, e.Salary AS current_salary,
+       e.Salary * 1.10 AS resulting_salary
+FROM EMPLOYEE e
+JOIN WORKS_ON w ON w.SSN = e.SSN
+JOIN PROJECT p ON p.PNo = w.PNo
+WHERE p.PName = 'IoT';
+
+-- Q3. Find the sum of the salaries of all employees of the 'Accounts' department, as well as the
+-- maximum salary, the minimum salary, and the average salary in this department
+SELECT SUM(e.Salary) AS total_salary,
+       MAX(e.Salary) AS maximum_salary,
+       MIN(e.Salary) AS minimum_salary,
+       AVG(e.Salary) AS average_salary
+FROM EMPLOYEE e
+JOIN DEPARTMENT d ON d.DNo = e.DNo
+WHERE d.DName = 'Accounts';
+
+-- Q4. Retrieve the name of each employee who works on all the projects controlled by department
+-- number 5 (use NOT EXISTS operator)
+SELECT e.Name
+FROM EMPLOYEE e
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM PROJECT p
+    WHERE p.DNo = 5
+      AND NOT EXISTS (
+          SELECT 1
+          FROM WORKS_ON w
+          WHERE w.SSN = e.SSN
+            AND w.PNo = p.PNo
+      )
+);
+
+-- Q5. For each department that has more than five employees, retrieve the department number and
+-- the number of its employees who are making more than Rs. 6,00,000.
+SELECT e.DNo,
+       SUM(CASE WHEN e.Salary > 600000 THEN 1 ELSE 0 END) AS employees_above_600000
+FROM EMPLOYEE e
+GROUP BY e.DNo
+HAVING COUNT(*) > 5;
+
+-- Q6. Create a view that shows name, dept name and location of all employees.
+CREATE VIEW Employee_Department_Location AS
+SELECT e.Name, d.DName, dl.DLoc
+FROM EMPLOYEE e
+JOIN DEPARTMENT d ON d.DNo = e.DNo
+JOIN DLOCATION dl ON dl.DNo = d.DNo;
+
+SELECT * FROM Employee_Department_Location
+ORDER BY Name, DLoc;
+-- If a department has more than one location in DLOCATION, an employee in that department appears
+-- once for each department location. This is expected for the requested name, department and location
+-- view.
+
+-- Q7. Create a trigger that prevents a project from being deleted if it is currently being worked by any
+-- employee.
+DELIMITER //
+CREATE TRIGGER prevent_project_delete_if_assigned
+BEFORE DELETE ON PROJECT
+FOR EACH ROW
+BEGIN
+    IF EXISTS (
+        SELECT 1
+        FROM WORKS_ON
+        WHERE PNo = OLD.PNo
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Cannot delete project: employees are assigned to it';
+    END IF;
+END //
+DELIMITER ;
+
+-- Q8. OPTIONAL trigger test
+-- Project 101 has employees assigned in WORKS_ON. The following DELETE is expected to be rejected by
+-- the trigger. Run it only to test the trigger.
+DELETE FROM PROJECT
+WHERE PNo = 101;
+-- Expected result: MySQL raises the SIGNAL error message and does not delete the project.

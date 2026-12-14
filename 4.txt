@@ -1,0 +1,203 @@
+-- ============================================================================
+-- Database 4: Student Enrollment Database
+-- ============================================================================
+-- Important Schema Note: The question paper does not define a separate prerequisite-marks
+-- attribute or prerequisite relation. For Q6, this solution interprets ENROLL.marks as the
+-- marks/eligibility value being checked and rejects enrollment when NEW.marks is below 40. If a
+-- separate prerequisite-mark attribute was intended, the schema would need that additional
+-- attribute.
+
+-- 1. Create database and select it
+DROP DATABASE IF EXISTS StudentEnrollment_093;
+CREATE DATABASE StudentEnrollment_093;
+USE StudentEnrollment_093;
+
+-- 2. Create tables
+CREATE TABLE STUDENT (
+    regno VARCHAR(15) PRIMARY KEY,
+    name VARCHAR(40) NOT NULL,
+    major VARCHAR(30),
+    bdate DATE
+);
+
+CREATE TABLE COURSE (
+    course_no INT PRIMARY KEY,
+    cname VARCHAR(50) NOT NULL,
+    dept VARCHAR(20)
+);
+
+CREATE TABLE ENROLL (
+    regno VARCHAR(15),
+    course_no INT,
+    sem INT,
+    marks INT,
+    PRIMARY KEY (regno, course_no, sem),
+    FOREIGN KEY (regno) REFERENCES STUDENT(regno),
+    FOREIGN KEY (course_no) REFERENCES COURSE(course_no)
+);
+
+CREATE TABLE TEXT (
+    book_ISBN BIGINT PRIMARY KEY,
+    book_title VARCHAR(100) NOT NULL,
+    publisher VARCHAR(50),
+    author VARCHAR(60)
+);
+
+CREATE TABLE BOOK_ADOPTION (
+    course_no INT,
+    sem INT,
+    book_ISBN BIGINT,
+    PRIMARY KEY (course_no, sem, book_ISBN),
+    FOREIGN KEY (course_no) REFERENCES COURSE(course_no),
+    FOREIGN KEY (book_ISBN) REFERENCES TEXT(book_ISBN)
+);
+
+-- 3. Insert sample records (at least five per relation)
+INSERT INTO STUDENT VALUES
+('1JS24CS001', 'Aarav', 'CSE', '2006-02-14'),
+('1JS24CS002', 'Diya', 'CSE', '2006-07-21'),
+('1JS24CS003', 'Rohan', 'CSE', '2005-11-09'),
+('1JS24CS004', 'Meera', 'ISE', '2006-04-02'),
+('1JS24CS005', 'Kiran', 'ECE', '2005-09-18'),
+('1JS24CS006', 'Ananya', 'CSE', '2006-01-30');
+
+INSERT INTO COURSE VALUES
+(301, 'DBMS', 'CS'),
+(302, 'Data Structures', 'CS'),
+(303, 'Computer Networks', 'CS'),
+(401, 'Mathematics', 'MA'),
+(501, 'Digital Electronics', 'EC');
+
+INSERT INTO ENROLL VALUES
+('1JS24CS001', 301, 5, 95),
+('1JS24CS002', 301, 5, 88),
+('1JS24CS003', 301, 5, 95),
+('1JS24CS004', 302, 5, 82),
+('1JS24CS005', 401, 5, 76),
+('1JS24CS006', 303, 5, 91),
+('1JS24CS001', 302, 5, 86),
+('1JS24CS002', 303, 5, 79);
+
+INSERT INTO TEXT VALUES
+(100001, 'Database System Concepts', 'Pearson', 'Silberschatz'),
+(100002, 'Fundamentals of Database Systems', 'Pearson', 'Elmasri'),
+(100003, 'Database Management Systems', 'Pearson', 'Ramakrishnan'),
+(100004, 'Data Structures Using C', 'Pearson', 'Reema Thareja'),
+(100005, 'Computer Networks', 'OReilly', 'Tanenbaum'),
+(100006, 'Engineering Mathematics', 'McGraw Hill', 'Grewal'),
+(100007, 'Digital Logic Design', 'McGraw Hill', 'Morris Mano');
+
+INSERT INTO BOOK_ADOPTION VALUES
+(301, 5, 100001),
+(301, 5, 100002),
+(301, 5, 100003),
+(302, 5, 100004),
+(303, 5, 100005),
+(401, 5, 100006),
+(501, 5, 100007);
+
+-- 4. Verify the inserted data
+SELECT * FROM STUDENT;
+SELECT * FROM COURSE;
+SELECT * FROM ENROLL;
+SELECT * FROM TEXT;
+SELECT * FROM BOOK_ADOPTION;
+
+-- 5. SQL queries
+
+-- Q1. Demonstrate how you add a new text book to the database and make this book be adopted by
+-- some department.
+INSERT INTO TEXT (book_ISBN, book_title, publisher, author)
+VALUES (100008, 'SQL: The Complete Reference', 'Pearson', 'James R. Groff');
+
+INSERT INTO BOOK_ADOPTION (course_no, sem, book_ISBN)
+SELECT course_no, 5, 100008
+FROM COURSE
+WHERE cname = 'DBMS' AND dept = 'CS';
+
+-- Verify the new textbook adoption.
+SELECT c.dept, c.cname, ba.sem, t.book_ISBN, t.book_title
+FROM COURSE c
+JOIN BOOK_ADOPTION ba ON ba.course_no = c.course_no
+JOIN TEXT t ON t.book_ISBN = ba.book_ISBN
+WHERE t.book_ISBN = 100008;
+
+-- Q2. Produce a list of text books (include Course #, Book-ISBN, Book-title) in the alphabetical order
+-- for courses offered by the 'CS' department that use more than two books.
+SELECT c.course_no, t.book_ISBN, t.book_title
+FROM COURSE c
+JOIN BOOK_ADOPTION ba ON ba.course_no = c.course_no
+JOIN TEXT t ON t.book_ISBN = ba.book_ISBN
+WHERE c.dept = 'CS'
+  AND c.course_no IN (
+      SELECT c2.course_no
+      FROM COURSE c2
+      JOIN BOOK_ADOPTION ba2 ON ba2.course_no = c2.course_no
+      WHERE c2.dept = 'CS'
+      GROUP BY c2.course_no
+      HAVING COUNT(DISTINCT ba2.book_ISBN) > 2
+  )
+ORDER BY t.book_title ASC;
+
+-- Q3. List any department that has all its adopted books published by a specific publisher.
+-- Pearson is used as the specific publisher.
+SELECT DISTINCT c.dept
+FROM COURSE c
+WHERE EXISTS (
+    SELECT 1
+    FROM COURSE c1
+    JOIN BOOK_ADOPTION ba1 ON ba1.course_no = c1.course_no
+    WHERE c1.dept = c.dept
+)
+AND NOT EXISTS (
+    SELECT 1
+    FROM COURSE c2
+    JOIN BOOK_ADOPTION ba2 ON ba2.course_no = c2.course_no
+    JOIN TEXT t2 ON t2.book_ISBN = ba2.book_ISBN
+    WHERE c2.dept = c.dept
+      AND t2.publisher <> 'Pearson'
+);
+
+-- Q4. List the students who have scored maximum marks in 'DBMS' course.
+SELECT s.regno, s.name, e.marks
+FROM STUDENT s
+JOIN ENROLL e ON e.regno = s.regno
+JOIN COURSE c ON c.course_no = e.course_no
+WHERE c.cname = 'DBMS'
+  AND e.marks = (
+      SELECT MAX(e2.marks)
+      FROM ENROLL e2
+      JOIN COURSE c2 ON c2.course_no = e2.course_no
+      WHERE c2.cname = 'DBMS'
+  );
+
+-- Q5. Create a view to display all the courses opted by a student along with marks obtained.
+CREATE VIEW Student_Course_Marks AS
+SELECT s.regno, s.name, c.course_no, c.cname, e.sem, e.marks
+FROM STUDENT s
+JOIN ENROLL e ON e.regno = s.regno
+JOIN COURSE c ON c.course_no = e.course_no;
+
+SELECT * FROM Student_Course_Marks
+ORDER BY regno, course_no;
+
+-- Q6. Create a trigger that prevents a student from enrolling in a course if the marks prerequisite is
+-- less than 40.
+DELIMITER //
+CREATE TRIGGER check_minimum_prerequisite_marks
+BEFORE INSERT ON ENROLL
+FOR EACH ROW
+BEGIN
+    IF NEW.marks < 40 THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Enrollment rejected: prerequisite marks must be at least 40';
+    END IF;
+END //
+DELIMITER ;
+
+-- Q7. OPTIONAL trigger test
+-- This insert is expected to be rejected because the marks value is 35, below 40. Run it separately after
+-- creating the trigger.
+INSERT INTO ENROLL (regno, course_no, sem, marks)
+VALUES ('1JS24CS004', 301, 5, 35);
+-- Expected result: MySQL raises the SIGNAL error message and does not insert the enrollment record.

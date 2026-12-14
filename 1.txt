@@ -1,0 +1,164 @@
+-- ============================================================================
+-- Database 1: Sailors Database
+-- ============================================================================
+
+-- 1. Create database and select it
+DROP DATABASE IF EXISTS Sailors_093;
+CREATE DATABASE Sailors_093;
+USE Sailors_093;
+
+-- 2. Create tables
+CREATE TABLE Sailors (
+    sid INT PRIMARY KEY,
+    sname VARCHAR(30) NOT NULL,
+    rating INT,
+    age DECIMAL(4,1)
+);
+
+CREATE TABLE Boat (
+    bid INT PRIMARY KEY,
+    bname VARCHAR(40) NOT NULL,
+    color VARCHAR(20)
+);
+
+CREATE TABLE Reservers (
+    sid INT,
+    bid INT,
+    reserve_date DATE,
+    PRIMARY KEY (sid, bid, reserve_date),
+    FOREIGN KEY (sid) REFERENCES Sailors(sid),
+    FOREIGN KEY (bid) REFERENCES Boat(bid)
+);
+
+-- 3. Insert sample records (at least five per relation)
+INSERT INTO Sailors (sid, sname, rating, age) VALUES
+(1, 'Albert', 9, 45.0),
+(2, 'Bob', 7, 50.0),
+(3, 'Charlie', 8, 42.0),
+(4, 'David', 6, 60.0),
+(5, 'Emma', 5, 41.0),
+(6, 'Frank', 9, 35.0);
+
+INSERT INTO Boat (bid, bname, color) VALUES
+(101, 'Ocean Star', 'Blue'),
+(102, 'Storm Rider', 'Red'),
+(103, 'Sea Breeze', 'White'),
+(104, 'Blue Wave', 'Green'),
+(105, 'Sea Explorer', 'Yellow');
+
+INSERT INTO Reservers (sid, bid, reserve_date) VALUES
+(1, 101, '2026-01-05'),
+(1, 102, '2026-01-06'),
+(1, 103, '2026-01-07'),
+(1, 104, '2026-01-08'),
+(1, 105, '2026-01-18'),
+(2, 101, '2026-01-09'),
+(2, 102, '2026-01-10'),
+(3, 101, '2026-01-11'),
+(3, 103, '2026-01-12'),
+(4, 101, '2026-01-13'),
+(4, 104, '2026-01-14'),
+(5, 101, '2026-01-15'),
+(6, 102, '2026-01-16'),
+(6, 103, '2026-01-17');
+
+-- 4. Verify the inserted data
+SELECT * FROM Sailors;
+SELECT * FROM Boat;
+SELECT * FROM Reservers;
+
+-- 5. SQL queries
+
+-- Q1. Find the colours of boats reserved by Albert.
+SELECT DISTINCT b.color
+FROM Boat b
+JOIN Reservers r ON r.bid = b.bid
+JOIN Sailors s ON s.sid = r.sid
+WHERE s.sname = 'Albert';
+
+-- Q2. Find all sailor id's of sailors who have a rating of at least 8 or reserved boat 103
+SELECT sid
+FROM Sailors
+WHERE rating >= 8
+UNION
+SELECT sid
+FROM Reservers
+WHERE bid = 103;
+
+-- Q3. Find the names of sailors who have not reserved a boat whose name contains the string
+-- "storm". Order the names in ascending order.
+SELECT s.sname
+FROM Sailors s
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM Reservers r
+    JOIN Boat b ON b.bid = r.bid
+    WHERE r.sid = s.sid
+      AND LOWER(b.bname) LIKE '%storm%'
+)
+ORDER BY s.sname ASC;
+
+-- Q4. Find the names of sailors who have reserved all boats.
+SELECT s.sname
+FROM Sailors s
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM Boat b
+    WHERE NOT EXISTS (
+        SELECT 1
+        FROM Reservers r
+        WHERE r.sid = s.sid
+          AND r.bid = b.bid
+    )
+);
+
+-- Q5. Find the name and age of the oldest sailor.
+SELECT sname, age
+FROM Sailors
+WHERE age = (SELECT MAX(age) FROM Sailors);
+
+-- Q6. For each boat which was reserved by at least 5 sailors with age >= 40, find the boat id
+-- and the average age of such sailors.
+SELECT r.bid, AVG(s.age) AS average_age
+FROM Reservers r
+JOIN Sailors s ON s.sid = r.sid
+WHERE s.age >= 40
+GROUP BY r.bid
+HAVING COUNT(DISTINCT r.sid) >= 5;
+
+-- Q7. Create a view that shows the names and colours of all the boats that have been
+-- reserved by a sailor with a specific rating.
+-- This view uses rating 8 as the specific rating.
+CREATE VIEW Boats_Reserved_By_Rating AS
+SELECT DISTINCT b.bname, b.color
+FROM Boat b
+JOIN Reservers r ON r.bid = b.bid
+JOIN Sailors s ON s.sid = r.sid
+WHERE s.rating = 8;
+
+-- View the result.
+SELECT * FROM Boats_Reserved_By_Rating;
+
+-- Q8. A trigger that prevents boats from being deleted if they have active reservations.
+-- The given schema has no reservation-status column, so every row in Reservers is treated as an
+-- active reservation.
+DELIMITER //
+CREATE TRIGGER prevent_boat_delete_with_reservations
+BEFORE DELETE ON Boat
+FOR EACH ROW
+BEGIN
+    IF EXISTS (
+        SELECT 1
+        FROM Reservers
+        WHERE bid = OLD.bid
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Cannot delete boat: active reservations exist';
+    END IF;
+END //
+DELIMITER ;
+
+-- Q9. OPTIONAL Trigger Test
+-- This DELETE should be rejected if boat 101 has reservations.
+-- Run it only to test the trigger; it will return an error by design.
+DELETE FROM Boat WHERE bid = 101;

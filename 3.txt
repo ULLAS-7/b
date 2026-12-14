@@ -1,0 +1,260 @@
+-- ============================================================================
+-- Database 3: Order Processing Database
+-- ============================================================================
+-- Schema note: The question paper defines Warehouse# as INT but refers to warehouse 'W2' in Q1.
+-- To preserve the given INT data type, this solution represents W2 as warehouse number 2; therefore
+-- the query filters on warehouse_no = 2.
+--
+-- Naming note: ORDER is a reserved SQL keyword and hyphens are not suitable in ordinary unquoted
+-- table names. The tables are named Orders and Order_Item while retaining the question paper's
+-- attributes.
+--
+-- Execution note: Run sections in order. Q4 deletes Kumar's orders and their dependent shipment and
+-- order-item rows. Run Q4 after running Q1-Q3 and Q7 if you want those queries/views to show
+-- Kumar's original orders. The triggers are created after the sample data.
+
+-- 1. Create database and select it
+DROP DATABASE IF EXISTS OrderProcessing_093;
+CREATE DATABASE OrderProcessing_093;
+USE OrderProcessing_093;
+
+-- 2. Create Tables
+CREATE TABLE Customer (
+    cust_no INT PRIMARY KEY,
+    cname VARCHAR(40) NOT NULL,
+    city VARCHAR(40)
+);
+
+CREATE TABLE Orders (
+    order_no INT PRIMARY KEY,
+    odate DATE,
+    cust_no INT,
+    order_amt INT DEFAULT 0,
+    FOREIGN KEY (cust_no) REFERENCES Customer(cust_no)
+);
+
+CREATE TABLE Item (
+    item_no INT PRIMARY KEY,
+    unitprice INT NOT NULL
+);
+
+CREATE TABLE Order_Item (
+    order_no INT,
+    item_no INT,
+    qty INT NOT NULL,
+    PRIMARY KEY (order_no, item_no),
+    FOREIGN KEY (order_no) REFERENCES Orders(order_no),
+    FOREIGN KEY (item_no) REFERENCES Item(item_no)
+);
+
+CREATE TABLE Warehouse (
+    warehouse_no INT PRIMARY KEY,
+    city VARCHAR(40)
+);
+
+CREATE TABLE Shipment (
+    order_no INT,
+    warehouse_no INT,
+    ship_date DATE,
+    PRIMARY KEY (order_no, warehouse_no),
+    FOREIGN KEY (order_no) REFERENCES Orders(order_no),
+    FOREIGN KEY (warehouse_no) REFERENCES Warehouse(warehouse_no)
+);
+
+-- 3. Insert sample records (at least five per relation)
+INSERT INTO Customer VALUES
+(1, 'Kumar', 'Mysuru'),
+(2, 'Anita', 'Bengaluru'),
+(3, 'Rahul', 'Mysuru'),
+(4, 'Priya', 'Mandya'),
+(5, 'Arjun', 'Hassan'),
+(6, 'Sneha', 'Bengaluru');
+
+INSERT INTO Orders VALUES
+(1001, '2026-01-05', 1, 400),
+(1002, '2026-01-08', 1, 300),
+(1003, '2026-01-10', 2, 600),
+(1004, '2026-01-12', 3, 350),
+(1005, '2026-01-15', 4, 500),
+(1006, '2026-01-18', 5, 250);
+
+INSERT INTO Item VALUES
+(101, 100),
+(102, 200),
+(103, 150),
+(104, 300),
+(105, 250);
+
+INSERT INTO Order_Item VALUES
+(1001, 101, 2),
+(1001, 102, 1),
+(1002, 103, 2),
+(1003, 104, 2),
+(1004, 102, 1),
+(1004, 103, 1),
+(1005, 105, 2),
+(1006, 101, 1),
+(1006, 103, 1);
+
+INSERT INTO Warehouse VALUES
+(1, 'Mysuru'),
+(2, 'Bengaluru'),
+(3, 'Mandya'),
+(4, 'Hassan'),
+(5, 'Tumakuru');
+
+INSERT INTO Shipment VALUES
+(1001, 2, '2026-01-07'),
+(1002, 2, '2026-01-10'),
+(1003, 1, '2026-01-12'),
+(1004, 3, '2026-01-14'),
+(1005, 5, '2026-01-17'),
+(1006, 5, '2026-01-20');
+
+-- 4. Verify the inserted data
+SELECT * FROM Customer;
+SELECT * FROM Orders;
+SELECT * FROM Order_Item;
+SELECT * FROM Item;
+SELECT * FROM Shipment;
+SELECT * FROM Warehouse;
+
+-- 5. SQL queries
+
+-- Q1. List the Order# and Ship_date for all orders shipped from Warehouse# "W2".
+-- In this schema Warehouse# is INT, so W2 is represented by 2.
+SELECT order_no, ship_date
+FROM Shipment
+WHERE warehouse_no = 2;
+
+-- Q2. List the Warehouse information from which the Customer named "Kumar" was supplied
+-- his orders. Produce a listing of Order#, Warehouse#.
+SELECT o.order_no, w.warehouse_no
+FROM Customer c
+JOIN Orders o ON o.cust_no = c.cust_no
+JOIN Shipment s ON s.order_no = o.order_no
+JOIN Warehouse w ON w.warehouse_no = s.warehouse_no
+WHERE c.cname = 'Kumar';
+
+-- Q3. Produce a listing: Cname, #ofOrders, Avg_Order_Amt, where the middle column is the
+-- total number of orders by the customer and the last column is the average order amount for
+-- that customer. (Use aggregate functions)
+SELECT c.cname,
+       COUNT(o.order_no) AS number_of_orders,
+       AVG(o.order_amt) AS avg_order_amt
+FROM Customer c
+LEFT JOIN Orders o ON o.cust_no = c.cust_no
+GROUP BY c.cust_no, c.cname;
+
+-- Q4. Delete all orders for customer named "Kumar".
+-- First delete dependent rows, then delete the orders.
+DELETE oi
+FROM Order_Item oi
+JOIN Orders o ON o.order_no = oi.order_no
+JOIN Customer c ON c.cust_no = o.cust_no
+WHERE c.cname = 'Kumar';
+
+DELETE s
+FROM Shipment s
+JOIN Orders o ON o.order_no = s.order_no
+JOIN Customer c ON c.cust_no = o.cust_no
+WHERE c.cname = 'Kumar';
+
+DELETE o
+FROM Orders o
+JOIN Customer c ON c.cust_no = o.cust_no
+WHERE c.cname = 'Kumar';
+
+-- Q5. Find the item with the maximum unit price.
+SELECT item_no, unitprice
+FROM Item
+WHERE unitprice = (SELECT MAX(unitprice) FROM Item);
+
+-- Q6. A trigger that updates order_amount based on quantity and unitprice of order_item
+-- This set of triggers keeps the order amount correct after
+-- inserting, updating or deleting an Order_Item row.
+DELIMITER //
+
+CREATE TRIGGER update_order_amount_after_insert
+AFTER INSERT ON Order_Item
+FOR EACH ROW
+BEGIN
+    UPDATE Orders
+    SET order_amt = (
+        SELECT COALESCE(SUM(oi.qty * i.unitprice), 0)
+        FROM Order_Item oi
+        JOIN Item i ON i.item_no = oi.item_no
+        WHERE oi.order_no = NEW.order_no
+    )
+    WHERE order_no = NEW.order_no;
+END //
+
+CREATE TRIGGER update_order_amount_after_update
+AFTER UPDATE ON Order_Item
+FOR EACH ROW
+BEGIN
+    UPDATE Orders
+    SET order_amt = (
+        SELECT COALESCE(SUM(oi.qty * i.unitprice), 0)
+        FROM Order_Item oi
+        JOIN Item i ON i.item_no = oi.item_no
+        WHERE oi.order_no = NEW.order_no
+    )
+    WHERE order_no = NEW.order_no;
+
+    IF OLD.order_no <> NEW.order_no THEN
+        UPDATE Orders
+        SET order_amt = (
+            SELECT COALESCE(SUM(oi.qty * i.unitprice), 0)
+            FROM Order_Item oi
+            JOIN Item i ON i.item_no = oi.item_no
+            WHERE oi.order_no = OLD.order_no
+        )
+        WHERE order_no = OLD.order_no;
+    END IF;
+END //
+
+CREATE TRIGGER update_order_amount_after_delete
+AFTER DELETE ON Order_Item
+FOR EACH ROW
+BEGIN
+    UPDATE Orders
+    SET order_amt = (
+        SELECT COALESCE(SUM(oi.qty * i.unitprice), 0)
+        FROM Order_Item oi
+        JOIN Item i ON i.item_no = oi.item_no
+        WHERE oi.order_no = OLD.order_no
+    )
+    WHERE order_no = OLD.order_no;
+END //
+
+DELIMITER ;
+
+-- Q7. Create a view to display orderID and shipment date of all orders shipped from a
+-- warehouse 5.
+-- shipped from warehouse number 5.
+CREATE VIEW Warehouse5_Shipments AS
+SELECT order_no, ship_date
+FROM Shipment
+WHERE warehouse_no = 5;
+
+SELECT * FROM Warehouse5_Shipments;
+
+-- Q8. OPTIONAL Trigger Test
+-- Example: add another item to order 1003.
+-- The trigger recalculates its order_amt as SUM(qty * unitprice).
+INSERT INTO Order_Item (order_no, item_no, qty)
+VALUES (1003, 101, 1);
+
+SELECT order_no, order_amt
+FROM Orders
+WHERE order_no = 1003;
+
+-- You can also test an item quantity change:
+UPDATE Order_Item
+SET qty = 3
+WHERE order_no = 1003 AND item_no = 104;
+
+SELECT order_no, order_amt
+FROM Orders
+WHERE order_no = 1003;
