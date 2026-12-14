@@ -114,6 +114,7 @@ SELECT * FROM DLOCATION;
 SELECT * FROM PROJECT;
 SELECT * FROM WORKS_ON;
 
+-- Q1
 SELECT DISTINCT p.PNo
 FROM PROJECT p
 JOIN WORKS_ON w ON w.PNo = p.PNo
@@ -128,6 +129,7 @@ JOIN DEPARTMENT d ON d.DNo = p.DNo
 JOIN EMPLOYEE e ON e.SSN = d.MgrSSN
 WHERE e.Name LIKE '% Scott';
 
+-- Q2
 SELECT DISTINCT e.SSN, e.Name, e.Salary AS current_salary,
        e.Salary * 1.10 AS resulting_salary
 FROM EMPLOYEE e
@@ -135,6 +137,7 @@ JOIN WORKS_ON w ON w.SSN = e.SSN
 JOIN PROJECT p ON p.PNo = w.PNo
 WHERE p.PName = 'IoT';
 
+-- Q3
 SELECT SUM(e.Salary) AS total_salary,
        MAX(e.Salary) AS maximum_salary,
        MIN(e.Salary) AS minimum_salary,
@@ -143,6 +146,7 @@ FROM EMPLOYEE e
 JOIN DEPARTMENT d ON d.DNo = e.DNo
 WHERE d.DName = 'Accounts';
 
+-- Q4
 SELECT e.Name
 FROM EMPLOYEE e
 WHERE NOT EXISTS (
@@ -157,12 +161,14 @@ WHERE NOT EXISTS (
       )
 );
 
+-- Q5
 SELECT e.DNo,
        SUM(CASE WHEN e.Salary > 600000 THEN 1 ELSE 0 END) AS employees_above_600000
 FROM EMPLOYEE e
 GROUP BY e.DNo
 HAVING COUNT(*) > 5;
 
+-- Q6
 CREATE VIEW Employee_Department_Location AS
 SELECT e.Name, d.DName, dl.DLoc
 FROM EMPLOYEE e
@@ -172,6 +178,7 @@ JOIN DLOCATION dl ON dl.DNo = d.DNo;
 SELECT * FROM Employee_Department_Location
 ORDER BY Name, DLoc;
 
+-- Q7
 DELIMITER //
 CREATE TRIGGER prevent_project_delete_if_assigned
 BEFORE DELETE ON PROJECT
@@ -188,5 +195,6 @@ BEGIN
 END //
 DELIMITER ;
 
+-- Q8
 DELETE FROM PROJECT
 WHERE PNo = 101;

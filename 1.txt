@@ -59,12 +59,14 @@ SELECT * FROM Sailors;
 SELECT * FROM Boat;
 SELECT * FROM Reservers;
 
+-- Q1
 SELECT DISTINCT b.color
 FROM Boat b
 JOIN Reservers r ON r.bid = b.bid
 JOIN Sailors s ON s.sid = r.sid
 WHERE s.sname = 'Albert';
 
+-- Q2
 SELECT sid
 FROM Sailors
 WHERE rating >= 8
@@ -73,6 +75,7 @@ SELECT sid
 FROM Reservers
 WHERE bid = 103;
 
+-- Q3
 SELECT s.sname
 FROM Sailors s
 WHERE NOT EXISTS (
@@ -84,6 +87,7 @@ WHERE NOT EXISTS (
 )
 ORDER BY s.sname ASC;
 
+-- Q4
 SELECT s.sname
 FROM Sailors s
 WHERE NOT EXISTS (
@@ -97,10 +101,12 @@ WHERE NOT EXISTS (
     )
 );
 
+-- Q5
 SELECT sname, age
 FROM Sailors
 WHERE age = (SELECT MAX(age) FROM Sailors);
 
+-- Q6
 SELECT r.bid, AVG(s.age) AS average_age
 FROM Reservers r
 JOIN Sailors s ON s.sid = r.sid
@@ -108,6 +114,7 @@ WHERE s.age >= 40
 GROUP BY r.bid
 HAVING COUNT(DISTINCT r.sid) >= 5;
 
+-- Q7
 CREATE VIEW Boats_Reserved_By_Rating AS
 SELECT DISTINCT b.bname, b.color
 FROM Boat b
@@ -117,6 +124,7 @@ WHERE s.rating = 8;
 
 SELECT * FROM Boats_Reserved_By_Rating;
 
+-- Q8
 DELIMITER //
 CREATE TRIGGER prevent_boat_delete_with_reservations
 BEFORE DELETE ON Boat
@@ -133,4 +141,5 @@ BEGIN
 END //
 DELIMITER ;
 
+-- Q9
 DELETE FROM Boat WHERE bid = 101;

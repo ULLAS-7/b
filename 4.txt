@@ -90,6 +90,7 @@ SELECT * FROM ENROLL;
 SELECT * FROM TEXT;
 SELECT * FROM BOOK_ADOPTION;
 
+-- Q1
 INSERT INTO TEXT (book_ISBN, book_title, publisher, author)
 VALUES (100008, 'SQL: The Complete Reference', 'Pearson', 'James R. Groff');
 
@@ -104,6 +105,7 @@ JOIN BOOK_ADOPTION ba ON ba.course_no = c.course_no
 JOIN TEXT t ON t.book_ISBN = ba.book_ISBN
 WHERE t.book_ISBN = 100008;
 
+-- Q2
 SELECT c.course_no, t.book_ISBN, t.book_title
 FROM COURSE c
 JOIN BOOK_ADOPTION ba ON ba.course_no = c.course_no
@@ -119,6 +121,7 @@ WHERE c.dept = 'CS'
   )
 ORDER BY t.book_title ASC;
 
+-- Q3
 SELECT DISTINCT c.dept
 FROM COURSE c
 WHERE EXISTS (
@@ -136,6 +139,7 @@ AND NOT EXISTS (
       AND t2.publisher <> 'Pearson'
 );
 
+-- Q4
 SELECT s.regno, s.name, e.marks
 FROM STUDENT s
 JOIN ENROLL e ON e.regno = s.regno
@@ -148,6 +152,7 @@ WHERE c.cname = 'DBMS'
       WHERE c2.cname = 'DBMS'
   );
 
+-- Q5
 CREATE VIEW Student_Course_Marks AS
 SELECT s.regno, s.name, c.course_no, c.cname, e.sem, e.marks
 FROM STUDENT s
@@ -157,6 +162,7 @@ JOIN COURSE c ON c.course_no = e.course_no;
 SELECT * FROM Student_Course_Marks
 ORDER BY regno, course_no;
 
+-- Q6
 DELIMITER //
 CREATE TRIGGER check_minimum_prerequisite_marks
 BEFORE INSERT ON ENROLL
@@ -169,5 +175,6 @@ BEGIN
 END //
 DELIMITER ;
 
+-- Q7
 INSERT INTO ENROLL (regno, course_no, sem, marks)
 VALUES ('1JS24CS004', 301, 5, 35);

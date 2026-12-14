@@ -88,21 +88,25 @@ SELECT * FROM ACCIDENT;
 SELECT * FROM OWNS;
 SELECT * FROM PARTICIPATED;
 
+-- Q1
 SELECT COUNT(DISTINCT o.driver_id) AS total_people
 FROM OWNS o
 JOIN PARTICIPATED p ON p.regno = o.regno
 JOIN ACCIDENT a ON a.report_number = p.report_number
 WHERE YEAR(a.acc_date) = 2021;
 
+-- Q2
 SELECT COUNT(DISTINCT p.report_number) AS total_accidents
 FROM PERSON pe
 JOIN OWNS o ON o.driver_id = pe.driver_id
 JOIN PARTICIPATED p ON p.regno = o.regno
 WHERE pe.name = 'Smith';
 
+-- Q3
 INSERT INTO ACCIDENT (report_number, acc_date, location)
 VALUES (1007, '2025-01-12', 'Channapatna');
 
+-- Q4
 DELETE FROM PARTICIPATED
 WHERE regno = 'KA09SM1234';
 
@@ -112,10 +116,12 @@ WHERE driver_id = 'D001' AND regno = 'KA09SM1234';
 DELETE FROM CAR
 WHERE regno = 'KA09SM1234' AND model = 'Mazda';
 
+-- Q5
 UPDATE PARTICIPATED
 SET damage_amount = 50000
 WHERE regno = 'KA09MA1234';
 
+-- Q6
 CREATE VIEW Accident_Cars AS
 SELECT DISTINCT c.model, c.year
 FROM CAR c
@@ -123,6 +129,7 @@ JOIN PARTICIPATED p ON p.regno = c.regno;
 
 SELECT * FROM Accident_Cars;
 
+-- Q7
 DELIMITER //
 CREATE TRIGGER limit_driver_accidents_per_year
 BEFORE INSERT ON PARTICIPATED
@@ -148,6 +155,7 @@ BEGIN
 END //
 DELIMITER ;
 
+-- Q8
 INSERT INTO PARTICIPATED
 (driver_id, regno, report_number, damage_amount)
 VALUES ('D001', 'KA09GH4444', 1008, 12000);

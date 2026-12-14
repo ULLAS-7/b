@@ -100,10 +100,12 @@ SELECT * FROM Item;
 SELECT * FROM Shipment;
 SELECT * FROM Warehouse;
 
+-- Q1
 SELECT order_no, ship_date
 FROM Shipment
 WHERE warehouse_no = 2;
 
+-- Q2
 SELECT o.order_no, w.warehouse_no
 FROM Customer c
 JOIN Orders o ON o.cust_no = c.cust_no
@@ -111,6 +113,7 @@ JOIN Shipment s ON s.order_no = o.order_no
 JOIN Warehouse w ON w.warehouse_no = s.warehouse_no
 WHERE c.cname = 'Kumar';
 
+-- Q3
 SELECT c.cname,
        COUNT(o.order_no) AS number_of_orders,
        AVG(o.order_amt) AS avg_order_amt
@@ -118,6 +121,7 @@ FROM Customer c
 LEFT JOIN Orders o ON o.cust_no = c.cust_no
 GROUP BY c.cust_no, c.cname;
 
+-- Q4
 DELETE oi
 FROM Order_Item oi
 JOIN Orders o ON o.order_no = oi.order_no
@@ -135,10 +139,12 @@ FROM Orders o
 JOIN Customer c ON c.cust_no = o.cust_no
 WHERE c.cname = 'Kumar';
 
+-- Q5
 SELECT item_no, unitprice
 FROM Item
 WHERE unitprice = (SELECT MAX(unitprice) FROM Item);
 
+-- Q6
 DELIMITER //
 
 CREATE TRIGGER update_order_amount_after_insert
@@ -196,6 +202,7 @@ END //
 
 DELIMITER ;
 
+-- Q7
 CREATE VIEW Warehouse5_Shipments AS
 SELECT order_no, ship_date
 FROM Shipment
@@ -203,6 +210,7 @@ WHERE warehouse_no = 5;
 
 SELECT * FROM Warehouse5_Shipments;
 
+-- Q8
 INSERT INTO Order_Item (order_no, item_no, qty)
 VALUES (1003, 101, 1);
 
