@@ -154,8 +154,3 @@ BEGIN
     END IF;
 END //
 DELIMITER ;
-
--- Q8
-INSERT INTO PARTICIPATED
-(driver_id, regno, report_number, damage_amount)
-VALUES ('D001', 'KA09GH4444', 1008, 12000);

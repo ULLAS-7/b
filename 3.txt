@@ -209,19 +209,3 @@ FROM Shipment
 WHERE warehouse_no = 5;
 
 SELECT * FROM Warehouse5_Shipments;
-
--- Q8
-INSERT INTO Order_Item (order_no, item_no, qty)
-VALUES (1003, 101, 1);
-
-SELECT order_no, order_amt
-FROM Orders
-WHERE order_no = 1003;
-
-UPDATE Order_Item
-SET qty = 3
-WHERE order_no = 1003 AND item_no = 104;
-
-SELECT order_no, order_amt
-FROM Orders
-WHERE order_no = 1003;

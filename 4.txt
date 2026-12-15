@@ -174,7 +174,3 @@ BEGIN
     END IF;
 END //
 DELIMITER ;
-
--- Q7
-INSERT INTO ENROLL (regno, course_no, sem, marks)
-VALUES ('1JS24CS004', 301, 5, 35);

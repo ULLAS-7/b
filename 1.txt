@@ -140,6 +140,3 @@ BEGIN
     END IF;
 END //
 DELIMITER ;
-
--- Q9
-DELETE FROM Boat WHERE bid = 101;
